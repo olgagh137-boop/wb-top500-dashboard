@@ -1,5 +1,6 @@
 (()=> {
 const D=window.WB_REPORT,M=D.meta,$=id=>document.getElementById(id);
+if(window.WB_VELO_NICHES){const vids=new Set(window.WB_VELO_NICHES.map(n=>n.id));D.shortlistNiches=[...(D.shortlistNiches||[]).filter(n=>!vids.has(n.id)),...window.WB_VELO_NICHES];D.shortlistProducts=[...(D.shortlistProducts||[]).filter(p=>!window.WB_VELO_PRODUCTS.some(v=>v.id===p.id)),...window.WB_VELO_PRODUCTS];M.selectedNiches=D.shortlistNiches.length;M.candidateProducts=D.shortlistProducts.length;M.selectedNicheRevenue30=D.shortlistNiches.reduce((s,n)=>s+(+n.revenue30||0),0);}
 const annual=D.annualMetrics||{};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=(v,d=0)=>Number.isFinite(+v)?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:d,minimumFractionDigits:d}).format(+v):'—';
