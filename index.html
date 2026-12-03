@@ -1,1 +1,268 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WB ТОП-500 · аналитика MPSTATS</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2b3442;
+  --txt:#e6edf3; --mut:#8b98a9; --acc:#4f8cff; --grn:#3fb950; --red:#f85149; --yel:#d29922;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1400px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
+h1{font-size:20px;font-weight:700}
+h1 span{color:var(--mut);font-weight:400;font-size:13px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:13px}
+.stats b{color:var(--txt);font-size:16px}
+.toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px}
+.toolbar input,.toolbar select{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 11px;font-size:14px;width:100%}
+.toolbar input:focus,.toolbar select:focus{outline:1px solid var(--acc)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--mut)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.favbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:8px 13px;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.prime{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s}
+.card:hover{border-color:var(--acc)}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;background:var(--panel2);display:block}
+.body{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.nm{font-size:13px;line-height:1.35;height:2.7em;overflow:hidden}
+.cat{font-size:11px;color:var(--mut)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:var(--mut)}
+.kv b{color:var(--txt);font-weight:600;float:right}
+.pos{color:var(--grn)} .neg{color:var(--red)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--panel2);color:var(--mut);border:1px solid var(--line)}
+.tag.new{background:rgba(63,185,80,.15);color:var(--grn);border-color:var(--grn)}
+.tag.doc{background:rgba(210,153,34,.12);color:var(--yel);border-color:var(--yel)}
+.acts{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+.acts a,.acts button{flex:1;text-align:center;font-size:12px;padding:7px 4px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer;white-space:nowrap}
+.acts .fav.on{background:rgba(210,153,34,.18);border-color:var(--yel);color:var(--yel)}
+.pager{display:flex;gap:8px;justify-content:center;align-items:center;margin:18px 0;color:var(--mut)}
+.pager button{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:7px 13px;cursor:pointer}
+.pager button:disabled{opacity:.35;cursor:default}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:10px}
+#modal textarea{width:100%;height:130px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px;font-family:monospace;font-size:12px}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:20px 0}
+.empty{text-align:center;color:var(--mut);padding:60px 0;grid-column:1/-1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🛒 WB ТОП-500 <span>· перспективные товары · MPSTATS</span></h1>
+  <div class="stats">
+    <div>Товаров<br><b id="stTotal">—</b></div>
+    <div>Новых сегодня<br><b id="stNew">—</b></div>
+    <div>В избранном<br><b id="stFav">—</b></div>
+    <div>Обновлено<br><b id="stUpd" style="font-size:13px">—</b></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <input id="q" type="search" placeholder="🔍 Поиск по названию / артикулу…">
+  <select id="fCat"><option value="">Все категории</option></select>
+  <select id="fDoc">
+    <option value="">Документ: любой</option>
+    <option value="ОП">Отказное письмо (ОП)</option>
+    <option value="ДС">Декларация соответствия (ДС)</option>
+    <option value="СС">Сертификат соответствия (СС)</option>
+  </select>
+  <select id="fSort">
+    <option value="profit">Сортировка: прибыль / шт ↓</option>
+    <option value="lost">Упущенная выручка % ↓</option>
+    <option value="revenue">Выручка 30 дн ↓</option>
+    <option value="buyout">Процент выкупа ↓</option>
+    <option value="price">Цена ↓</option>
+  </select>
+</div>
+<div class="chips">
+  <div class="chip on" id="chipNew">✨ Только новые (добавлены сегодня)</div>
+  <div class="chip" id="chipFav">★ Только избранное</div>
+  <div class="chip" id="chipNoZnak">🚫 Без «Честного ЗНАКа»</div>
+</div>
+<div class="favbar">
+  <button class="btn" id="bExport">⬇ Экспорт избранного</button>
+  <button class="btn" id="bImport">⬆ Импорт избранного</button>
+  <button class="btn prime" id="bCsv">📊 Скачать избранное в CSV</button>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="pager">
+  <button id="pgPrev">← Назад</button>
+  <span id="pgInfo"></span>
+  <button id="pgNext">Вперёд →</button>
+</div>
+<footer>Данные: MPSTATS (wb_subject, wb_sku) · сбор 03.12.2026 · автономный дашборд без внешних CDN</footer>
+</div>
+
+<div id="modal"><div class="box">
+  <b id="mTitle">Импорт избранного</b>
+  <textarea id="mText" placeholder="Вставьте JSON экспорта избранного…"></textarea>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn" id="mClose">Закрыть</button>
+    <button class="btn prime" id="mOk">Применить</button>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+/* ---------- определение сервера картинок WB по артикулу ---------- */
+function wbImgUrl(nmId){
+  nmId = +nmId; if(!nmId) return "";
+  const vol = Math.floor(nmId/100000), part = Math.floor(nmId/1000);
+  const caps=[143,287,431,719,1007,1061,1115,1169,1313,1601,1655,1919,2045,2189,2405,2621,2837,3053,3269,3485,3701,3917,4133,4349,4565,4781,4997,5213,5429,5645,5861,6077,6293,6509,6725,6941,7157,7373,7589,7805,8021,8237,8453,8669,8885,9101,9317,9533,9749,Infinity];
+  let b=0; while(vol>caps[b]) b++;
+  return "https://basket-"+String(b+1).padStart(2,"0")+".wbbasket.ru/vol"+vol+"/part"+part+"/"+nmId+"/images/big/1.webp";
+}
+const PLACEHOLDER="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#1c2330"/><text x="300" y="310" fill="#8b98a9" font-size="90" text-anchor="middle" font-family="sans-serif">WB</text></svg>');
+
+/* ---------- состояние ---------- */
+let DB={products:[]}, FAV=JSON.parse(localStorage.getItem("wb_fav")||"[]");
+let page=1, onlyNew=false, onlyFav=false, noZnak=false;
+const PER=50;
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:d}).format(+n||0);
+const todayStr=()=>new Date().toLocaleDateString("sv-SE");
+
+/* ---------- загрузка данных (анти-кэш) ---------- */
+fetch("products_db.json?v="+Date.now())
+  .then(r=>{if(!r.ok)throw new Error("products_db.json не найден");return r.json()})
+  .then(db=>{
+    DB=db;
+    fillCats(); apply();
+    $("stTotal").textContent=db.products.length;
+    $("stNew").textContent=db.products.filter(p=>p.added===todayStr()||p.new).length;
+    $("stUpd").textContent=(db.updated||db.generated||"").replace("T"," ").slice(0,16)||"—";
+  })
+  .catch(e=>{
+    $("grid").innerHTML='<div class="empty">⚠️ Не удалось загрузить базу products_db.json.<br><small>'+e.message+'</small></div>';
+  });
+
+function fillCats(){
+  const cats=[...new Set(DB.products.map(p=>p.category).filter(Boolean))].sort();
+  const sel=$("fCat");
+  cats.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;sel.appendChild(o)});
+}
+
+/* ---------- фильтры / сортировка ---------- */
+function filtered(){
+  const q=$("q").value.trim().toLowerCase();
+  let list=DB.products.filter(p=>{
+    if(onlyNew && !(p.added===todayStr()||p.new)) return false;
+    if(onlyFav && !FAV.includes(String(p.sku))) return false;
+    if(noZnak && p.honest_sign) return false;
+    const cat=$("fCat").value; if(cat && p.category!==cat) return false;
+    const doc=$("fDoc").value; if(doc && p.doc_type!==doc) return false;
+    if(q && !(String(p.name||"").toLowerCase().includes(q)||String(p.sku).includes(q))) return false;
+    return true;
+  });
+  const s=$("fSort").value;
+  const key={profit:"profit_per_unit",lost:"lost_revenue_pct",revenue:"revenue_30d",buyout:"buyout_pct",price:"price"}[s];
+  list.sort((a,b)=>(+b[key]||0)-(+a[key]||0));
+  return list;
+}
+
+/* ---------- рендер ---------- */
+function apply(){
+  const list=filtered();
+  const pages=Math.max(1,Math.ceil(list.length/PER));
+  if(page>pages)page=pages;
+  const slice=list.slice((page-1)*PER,page*PER);
+  $("stFav").textContent=FAV.length;
+  $("pgInfo").textContent="стр. "+page+" / "+pages+" · показано "+slice.length+" из "+list.length;
+  $("pgPrev").disabled=page<=1; $("pgNext").disabled=page>=pages;
+  const g=$("grid");
+  g.innerHTML="";
+  if(!slice.length){g.innerHTML='<div class="empty">Ничего не найдено по текущим фильтрам</div>';return;}
+  slice.forEach(p=>{
+    const fav=FAV.includes(String(p.sku));
+    const isNew=p.added===todayStr()||p.new;
+    const card=document.createElement("div");card.className="card";
+    card.innerHTML=
+      '<img loading="lazy" src="'+wbImgUrl(p.sku)+'" onerror="this.onerror=null;this.src=PLACEHOLDER" alt="">'+
+      '<div class="body">'+
+        '<div class="nm" title="'+esc(p.name)+'">'+esc(p.name)+'</div>'+
+        '<div class="cat">'+esc(p.category||"")+(p.brand?' · '+esc(p.brand):'')+'</div>'+
+        '<div class="kv">'+
+          '<div>Цена <b>'+fmt(p.price)+' ₽</b></div>'+
+          '<div>Выручка 30д <b>'+fmt(p.revenue_30d/1000,0)+' т.₽</b></div>'+
+          '<div>Прибыль/шт <b class="pos">'+fmt(p.profit_per_unit)+' ₽</b></div>'+
+          '<div>Маржа <b class="pos">'+fmt(p.margin_pct,1)+'%</b></div>'+
+          '<div>Выкуп <b>'+fmt(p.buyout_pct,1)+'%</b></div>'+
+          '<div>Упущ. выручка <b class="'+(p.lost_revenue_pct>15?"pos":"neg")+'">'+fmt(p.lost_revenue_pct,1)+'%</b></div>'+
+          '<div>Закуп макс <b>'+fmt(p.max_buy)+' ₽</b></div>'+
+          '<div>Рост 30/180 <b>'+(p.growth_ok?"✅ ":"⚠️ ")+fmt((p.ratio_30_180||0)*100,0)+'%</b></div>'+
+        '</div>'+
+        '<div class="tags">'+
+          (isNew?'<span class="tag new">NEW '+esc(p.added||"")+'</span>':"")+
+          '<span class="tag doc">'+esc(p.doc_type||"")+' · ТН ВЭД '+esc(p.tnved||"")+'</span>'+
+          (p.brand_concentration?'<span class="tag" style="color:var(--red);border-color:var(--red)">монобренд '+esc(p.brand_concentration)+'%</span>':"")+
+          (p.honest_sign?'<span class="tag" style="color:var(--red);border-color:var(--red)">Честный ЗНАК</span>':"")+
+        '</div>'+
+        '<div class="acts">'+
+          '<button class="fav'+(fav?" on":"")+'" data-sku="'+p.sku+'">'+(fav?"★ В избранном":"☆ В избранное")+'</button>'+
+          '<a href="'+esc(p.url||("https://www.wildberries.ru/catalog/"+p.sku+"/detail.aspx"))+'" target="_blank" rel="noopener">WB ↗</a>'+
+          '<a href="https://s.1688.com/selloffer/offer_search.htm?keywords='+encodeURIComponent((p.name||"").slice(0,60))+'" target="_blank" rel="noopener">1688 ↗</a>'+
+        '</div>'+
+      '</div>';
+    g.appendChild(card);
+  });
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+/* ---------- события ---------- */
+["q","fCat","fDoc","fSort"].forEach(id=>$(id).addEventListener("input",()=>{page=1;apply()}));
+$("chipNew").onclick=()=>{onlyNew=!onlyNew;$("chipNew").classList.toggle("on",onlyNew);page=1;apply()};
+$("chipFav").onclick=()=>{onlyFav=!onlyFav;$("chipFav").classList.toggle("on",onlyFav);page=1;apply()};
+$("chipNoZnak").onclick=()=>{noZnak=!noZnak;$("chipNoZnak").classList.toggle("on",noZnak);page=1;apply()};
+$("pgPrev").onclick=()=>{if(page>1){page--;apply();scrollTo({top:0,behavior:"smooth"})}};
+$("pgNext").onclick=()=>{page++;apply();scrollTo({top:0,behavior:"smooth"})};
+$("grid").addEventListener("click",e=>{
+  const b=e.target.closest("button.fav"); if(!b)return;
+  const sku=String(b.dataset.sku);
+  const i=FAV.indexOf(sku);
+  if(i>=0)FAV.splice(i,1);else FAV.push(sku);
+  localStorage.setItem("wb_fav",JSON.stringify(FAV));
+  apply();
+});
+
+/* ---------- избранное: экспорт / импорт / CSV ---------- */
+function favProducts(){return DB.products.filter(p=>FAV.includes(String(p.sku)))}
+$("bExport").onclick=()=>{
+  const txt=JSON.stringify({exported:new Date().toISOString(),favorites:FAV},null,1);
+  $("mTitle").textContent="Экспорт избранного — скопируйте код";
+  $("mText").value=txt;$("mText").select();
+  $("modal").style.display="flex";
+  document.execCommand("copy");
+};
+$("bImport").onclick=()=>{$("mTitle").textContent="Импорт избранного";$("mText").value="";$("modal").style.display="flex"};
+$("mClose").onclick=()=>$("modal").style.display="none";
+$("mOk").onclick=()=>{
+  try{
+    const j=JSON.parse($("mText").value);
+    const arr=Array.isArray(j)?j:(j.favorites||[]);
+    FAV=[...new Set([...FAV,...arr.map(String)])];
+    localStorage.setItem("wb_fav",JSON.stringify(FAV));
+    $("modal").style.display="none";apply();
+  }catch(e){alert("Неверный JSON: "+e.message)}
+};
+$("bCsv").onclick=()=>{
+  const rows=[["SKU","Название","Категория","Цена","Прибыль/шт","Маржа %","Выручка 30д","Выкуп %","Упущ.выручка %","ТН ВЭД","Документ","Ссылка WB"]];
+  favProducts().forEach(p=>rows.push([p.sku,p.name,p.category,p.price,p.profit_per_unit,p.margin_pct,p.revenue_30d,p.buyout_pct,p.lost_revenue_pct,p.tnved,p.doc_type,p.url||("https://www.wildberries.ru/catalog/"+p.sku+"/detail.aspx")]));
+  const csv="﻿"+rows.map(r=>r.map(c=>'"'+String(c??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download="wb_favorites.csv";a.click();URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
