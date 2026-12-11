@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Муслин на WB — аналитика ниши</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0f1420; --card:#1a2233; --card2:#212b41; --line:#2c3a57;
+    --text:#e8edf7; --muted:#8fa0bf; --accent:#4f8cff; --green:#34c98e;
+    --red:#ff6b6b; --amber:#ffc857;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);padding:24px}
+  h1{font-size:22px;margin-bottom:4px}
+  h2{font-size:15px;margin-bottom:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+  .verdict{background:linear-gradient(135deg,#20304f,#1a2233);border:1px solid var(--accent);border-radius:12px;padding:16px 20px;margin-bottom:24px}
+  .verdict b{color:var(--accent)}
+  .verdict p{font-size:14px;line-height:1.55;margin-top:6px}
+  .grid{display:grid;gap:16px;margin-bottom:24px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .kpi .v{font-size:22px;font-weight:700;margin-top:4px}
+  .kpi .l{font-size:12px;color:var(--muted)}
+  .two{grid-template-columns:1.4fr 1fr}
+  .three{grid-template-columns:1fr 1fr 1fr}
+  @media(max-width:900px){.two,.three{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line)}
+  td{padding:8px 6px;border-bottom:1px solid #232f49}
+  tr:last-child td{border-bottom:none}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+  .pill.ok{background:#143826;color:var(--green)}
+  .pill.warn{background:#3a2f12;color:var(--amber)}
+  .pill.bad{background:#3d1c1c;color:var(--red)}
+  canvas{max-height:260px}
+  .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+  .ctrl label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  .ctrl input{width:100%;accent-color:var(--accent)}
+  .ctrl .val{font-size:14px;font-weight:700}
+  .unit-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+  .unit-out .card{text-align:center}
+  .unit-out .v{font-size:24px;font-weight:800}
+  .neg{color:var(--red)} .pos{color:var(--green)}
+  ul{list-style:none;font-size:13px;line-height:1.6}
+  ul li{padding-left:20px;position:relative;margin-bottom:8px}
+  ul li::before{content:"⚠";position:absolute;left:0;font-size:12px}
+  .foot{color:var(--muted);font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>🧵 Муслин на Wildberries — аналитика ниши</h1>
+<div class="sub" id="sub"></div>
+
+<div class="verdict">
+  <b>Вердикт: заходить — да.</b>
+  <p>Комиссия с китайского кабинета — <b>23 %</b>, логистика 100 ₽, ДРР 10 %: точка безубыточности <b>~572 ₽</b>.
+  Рабочий коридор цены — <b>890–990 ₽</b> за отрез 2 м (маржа ~210–280 ₽/ед, 24–28 %). Оптимальный вариант товара —
+  <b>двухслойный жатый с принтом</b>. Ниша небольшая: лидер ~30 продаж/мес, спрос по «муслин»-запросам
+  ~1 700–2 000/нед, 78 % выдачи — платная.</p>
+</div>
+
+<h2>Ключевые показатели ниши</h2>
+<div class="grid kpis" id="kpis"></div>
+
+<h2>Динамика ниши, 2026</h2>
+<div class="grid two">
+  <div class="card"><canvas id="chTrend"></canvas></div>
+  <div class="card"><canvas id="chSegments"></canvas></div>
+</div>
+
+<h2>Конкуренты (отрезы 2 м, 30 дней)</h2>
+<div class="card" style="overflow-x:auto;margin-bottom:24px">
+<table id="compTable"></table>
+</div>
+
+<h2>Топ-20 муслин-тканей по выручке в выдаче «муслин»</h2>
+<div class="card" style="overflow-x:auto;margin-bottom:8px">
+<table id="top20Table"></table>
+</div>
+<div class="foot" id="top20Note" style="margin-bottom:24px"></div>
+
+<h2>Сравнение видов тканей: куда идти, а куда нет</h2>
+<div class="card" style="overflow-x:auto;margin-bottom:8px">
+<table id="fabricsTable"></table>
+</div>
+<div class="foot" id="fabricsNote" style="margin-bottom:24px"></div>
+<div id="fabricsTop10"></div>
+
+<h2>Спрос: запросы и ценовые сегменты</h2>
+<div class="grid three">
+  <div class="card"><canvas id="chKw"></canvas></div>
+  <div class="card"><canvas id="chSegSales"></canvas></div>
+  <div class="card">
+    <h2>Риски</h2>
+    <ul id="risks"></ul>
+  </div>
+</div>
+
+<h2>Калькулятор юнит-экономики</h2>
+<div class="card">
+  <div class="controls">
+    <div class="ctrl"><label>Цена продажи, ₽</label><input type="range" id="price" min="500" max="1500" step="10" value="950"><div class="val"><span id="priceV">950</span> ₽</div></div>
+    <div class="ctrl"><label>Схема продаж</label><select id="scheme" style="width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px"><option value="23" selected>FBS китайский кабинет — 23 %</option><option value="38.5">FBO — 38,5 %</option></select></div>
+    <div class="ctrl"><label>ДРР, %</label><input type="range" id="drr" min="0" max="25" step="1" value="10"><div class="val"><span id="drrV">10</span> %</div></div>
+    <div class="ctrl"><label>Себестоимость, ₽</label><input type="range" id="cost" min="150" max="500" step="5" value="283"><div class="val"><span id="costV">283</span> ₽</div></div>
+    <div class="ctrl"><label>Логистика, ₽</label><input type="range" id="logi" min="50" max="250" step="5" value="100"><div class="val"><span id="logiV">100</span> ₽</div></div>
+  </div>
+  <div class="unit-out">
+    <div class="card"><div class="l" style="color:var(--muted);font-size:12px">Прибыль / ед.</div><div class="v" id="uProfit">—</div></div>
+    <div class="card"><div class="l" style="color:var(--muted);font-size:12px">Маржа</div><div class="v" id="uMargin">—</div></div>
+    <div class="card"><div class="l" style="color:var(--muted);font-size:12px">Безубыточность</div><div class="v" id="uBe">—</div></div>
+    <div class="card"><div class="l" style="color:var(--muted);font-size:12px">Прибыль при 100 прод/мес</div><div class="v" id="u100">—</div></div>
+  </div>
+  <div class="foot" id="unitNote"></div>
+</div>
+
+<script>
+fetch('data.json').then(r=>r.json()).then(D=>{
+  fetch('fabrics_top10.json').then(r=>r.json()).then(TOP=>{
+    const fmtN=v=>(+v).toLocaleString('ru-RU');
+    const vmap={yes:['идти','ok'],caution:['с осторожностью','warn'],no:['не идти','bad']};
+    const meta={};
+    D.fabrics.forEach(f=>meta[f.type]=f);
+    document.getElementById('fabricsTop10').innerHTML = Object.entries(TOP).map(([type,items])=>{
+      const m=meta[type]||{};
+      const [label,cls]=vmap[m.verdict||'caution'];
+      const rows=items.map((x,i)=>`<tr>
+        <td class="num">${i+1}</td>
+        <td><a href="https://www.wildberries.ru/catalog/${x.sku}/detail.aspx" target="_blank" style="color:var(--accent)">${x.sku}</a></td>
+        <td>${x.name}<div style="color:var(--muted);font-size:11px">${x.brand||'—'} · ${x.seller}</div></td>
+        <td class="num">${fmtN(x.price)} ₽</td><td class="num">${fmtN(x.revenue)} ₽</td>
+        <td class="num">${x.sales}</td><td class="num">${x.comments}</td>
+        <td>${x.ad?'<span class="pill warn">реклама</span>':'<span class="pill ok">органика</span>'}</td></tr>`).join('');
+      return `<details class="card" style="margin-bottom:10px">
+        <summary style="cursor:pointer;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center">
+          <span>${type} — топ-10 по выручке</span>
+          <span><span class="pill ${cls}" style="margin-right:10px">${label}</span>
+          <span style="color:var(--muted);font-size:12px;font-weight:400">выручка ${fmtN(m.rev||0)} ₽ · реклама ${m.ad}%</span></span>
+        </summary>
+        <div style="color:var(--muted);font-size:12px;line-height:1.55;margin-top:10px">${m.why||''}</div>
+        <div style="overflow-x:auto;margin-top:10px"><table>
+          <tr><th>#</th><th>SKU</th><th>Товар / бренд / продавец</th><th class="num">Цена</th><th class="num">Выручка</th><th class="num">Продажи</th><th class="num">Отзывы</th><th>Выдача</th></tr>
+          ${rows}</table></div>
+      </details>`;
+    }).join('');
+  }).catch(()=>{});
+
+  document.getElementById('sub').textContent =
+    `${D.meta.subject} · ${D.meta.period} · источник: ${D.meta.source} · обновлено ${D.meta.updated}`;
+
+  const fmtM = v => (v/1e6).toFixed(1).replace('.',',') + ' млн ₽';
+  const fmtN = v => v.toLocaleString('ru-RU');
+
+  const kpis = [
+    ['Выручка ниши', fmtM(D.niche.revenue)],
+    ['Продажи', fmtN(D.niche.sales)],
+    ['Продавцов (активных)', fmtN(D.niche.sellers_active) + ' из ' + fmtN(D.niche.sellers_total)],
+    ['Доля топ-10', D.niche.top10_share_sales.toString().replace('.',',') + ' % продаж'],
+    ['Медианная цена', D.niche.median_price.toFixed(0) + ' ₽'],
+    ['Оборачиваемость', D.niche.turnover_days + ' дн'],
+    ['Выкуп', String(D.niche.purchase_after_return).replace('.',',') + ' %'],
+    ['Реклама в выдаче', D.niche.ad_density + ' %']
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(k=>
+    `<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div></div>`).join('');
+
+  // competitors table
+  const rows = D.competitors.map(c=>{
+    const pill = c.sales>=25?'<span class="pill ok">лидер</span>':(c.sales>=10?'<span class="pill warn">средний</span>':'<span class="pill bad">слабый</span>');
+    return `<tr><td><a href="${c.url}" target="_blank"><img src="${c.thumb}" width="52" style="border-radius:8px;display:block"></a></td>
+      <td><a href="${c.url}" target="_blank" style="color:var(--accent)">${c.sku}</a></td><td>${c.name}</td><td>${c.seller}</td>
+      <td class="num">${fmtN(c.price_final)} ₽</td><td class="num">${fmtN(c.revenue)} ₽</td>
+      <td class="num">${c.sales}</td><td class="num">${c.rating} / ${c.comments}</td>
+      <td class="num">${c.stock}</td><td>${c.position}</td><td>${pill}</td></tr>`;
+  }).join('');
+  document.getElementById('compTable').innerHTML =
+    `<tr><th></th><th>SKU</th><th>Товар</th><th>Продавец</th><th class="num">Цена</th><th class="num">Выручка 30 дн</th><th class="num">Продажи</th><th class="num">Рейтинг/отз.</th><th class="num">Остаток</th><th>Позиция «муслин»</th><th></th></tr>`+rows;
+
+  // top20 table
+  const t20 = D.top20.map((x,i)=>{
+    const pill = x.ad?'<span class="pill warn">реклама</span>':'<span class="pill ok">органика</span>';
+    return `<tr><td class="num">${i+1}</td>
+      <td><a href="https://www.wildberries.ru/catalog/${x.sku}/detail.aspx" target="_blank"><img src="${x.thumb}" width="52" style="border-radius:8px;display:block"></a></td>
+      <td><a href="https://www.wildberries.ru/catalog/${x.sku}/detail.aspx" target="_blank" style="color:var(--accent)">${x.sku}</a></td>
+      <td>${x.name}<div style="color:var(--muted);font-size:11px">${x.brand||'—'} · ${x.seller}</div></td>
+      <td class="num">${fmtN(x.price)} ₽</td><td class="num">${fmtN(x.revenue)} ₽</td>
+      <td class="num">${x.sales}</td><td>${pill}</td></tr>`;
+  }).join('');
+  document.getElementById('top20Table').innerHTML =
+    `<tr><th>#</th><th></th><th>Товар / бренд / продавец</th><th class="num">Цена</th><th class="num">Выручка</th><th class="num">Продажи</th><th>Выдача</th></tr>`+t20;
+  document.getElementById('top20Note').textContent = D.top20_note;
+
+  document.getElementById('risks').innerHTML = D.risks.map(r=>`<li>${r}</li>`).join('');
+
+  // fabrics comparison
+  const vmap = {yes:['идти','ok'], caution:['с осторожностью','warn'], no:['не идти','bad']};
+  const frows = D.fabrics.map(f=>{
+    const [label,cls] = vmap[f.verdict];
+    return `<tr><td><b>${f.type}</b></td><td class="num">${fmtN(f.rev)} ₽</td><td class="num">${f.sales}</td>
+      <td class="num">${fmtN(f.med)} ₽</td><td class="num">${f.ad} %</td>
+      <td class="num">${f.top1share} %</td><td style="color:var(--muted);font-size:12px">${f.top1}</td>
+      <td><span class="pill ${cls}">${label}</span></td></tr>
+      <tr><td colspan="8" style="color:var(--muted);font-size:12px;line-height:1.55;padding:2px 6px 14px;border-bottom:1px solid #232f49">💬 ${f.why}</td></tr>`;
+  }).join('');
+  document.getElementById('fabricsTable').innerHTML =
+    `<tr><th>Ткань</th><th class="num">Выручка выдачи</th><th class="num">Продажи</th><th class="num">Медианная цена</th><th class="num">Реклама</th><th class="num">Доля лидера</th><th>Лидер</th><th>Вердикт</th></tr>`+frows;
+  document.getElementById('fabricsNote').textContent = D.fabrics_note;
+  document.getElementById('unitNote').textContent = D.unit.note;
+
+  Chart.defaults.color = '#8fa0bf';
+  Chart.defaults.borderColor = '#2c3a57';
+
+  new Chart(chTrend,{type:'bar',data:{labels:D.trends2026.map(t=>t.m.slice(2)),
+    datasets:[
+      {label:'Выручка, млн ₽',data:D.trends2026.map(t=>+(t.revenue/1e6).toFixed(0)),backgroundColor:'#4f8cff'},
+      {label:'Продажи, тыс',data:D.trends2026.map(t=>+(t.sales/1000).toFixed(0)),type:'line',borderColor:'#34c98e',backgroundColor:'#34c98e',yAxisID:'y1',tension:.3}
+    ]},
+    options:{plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}},scales:{y:{ticks:{callback:v=>v+' млн'}},y1:{position:'right',grid:{display:false},ticks:{callback:v=>v+' тыс'}}}}});
+
+  const segs = D.segments;
+  new Chart(chSegments,{type:'bar',data:{labels:segs.map(s=>s.range),
+    datasets:[{label:'Выручка, млн ₽',data:segs.map(s=>+(s.revenue/1e6).toFixed(1)),backgroundColor:segs.map(s=>{
+      const lo=+s.range.split('–')[0]; return lo>=804&&lo<=1213?'#ffc857':'#3a4a6b';})}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:90}}}}});
+
+  new Chart(chKw,{type:'bar',data:{labels:D.keywords.map(k=>k.q),
+    datasets:[{label:'частотность / нед',data:D.keywords.map(k=>k.count),backgroundColor:'#4f8cff'}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{y:{ticks:{font:{size:10}}}}}});
+
+  new Chart(chSegSales,{type:'bar',data:{labels:segs.map(s=>s.range),
+    datasets:[{label:'Продажи',data:segs.map(s=>s.sales),backgroundColor:'#34c98e'}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:90}}}}});
+
+  // unit calculator
+  const $=id=>document.getElementById(id);
+  function calc(){
+    const p=+$('price').value, d=+$('drr').value, c=+$('cost').value, l=+$('logi').value, k=+$('scheme').value;
+    $('priceV').textContent=p; $('drrV').textContent=d; $('costV').textContent=c; $('logiV').textContent=l;
+    const profit=p*(1-k/100-d/100)-c-l;
+    const margin=p>0?profit/p*100:0;
+    const be=(c+l)/(1-k/100-d/100);
+    const el=$('uProfit');
+    el.textContent=(profit>=0?'+':'−')+Math.abs(profit).toFixed(0)+' ₽';
+    el.className='v '+(profit>=0?'pos':'neg');
+    $('uMargin').textContent=margin.toFixed(1).replace('.',',')+' %';
+    $('uMargin').className='v '+(margin>=0?'pos':'neg');
+    $('uBe').textContent=Math.round(be)+' ₽';
+    $('u100').textContent=(profit*100>=0?'+':'−')+Math.abs(Math.round(profit*100)).toLocaleString('ru-RU')+' ₽';
+    $('u100').className='v '+(profit>=0?'pos':'neg');
+  }
+  ['price','scheme','drr','cost','logi'].forEach(id=>$(id).addEventListener('input',calc));
+  calc();
+});
+</script>
+</body>
+</html>
